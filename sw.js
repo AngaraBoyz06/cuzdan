@@ -1,0 +1,11 @@
+const ON='bkcuzdan-',AD=ON+'202612291118';
+const D=['./','manifest.webmanifest','ikon-180.png','ikon-192.png'];
+self.addEventListener('install',e=>e.waitUntil(caches.open(AD).then(c=>c.addAll(D.map(u=>new Request(u,{cache:'reload'})))).then(()=>self.skipWaiting())));
+self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith(ON)&&x!=AD&&x!=ON+'yazi').map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
+self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!='GET')return;
+  if(/^fonts\.g/.test(u.host))return e.respondWith(caches.open(ON+'yazi').then(async c=>{const r=await c.match(e.request);if(r)return r;const y=await fetch(e.request);if(y.ok)c.put(e.request,y.clone());return y}));
+  if(u.origin!=location.origin)return;
+  const sayfa=e.request.mode=='navigate',k=sayfa?'./':e.request;
+  if(!sayfa)return e.respondWith(caches.open(AD).then(c=>c.match(k)).then(r=>r||fetch(e.request)));
+  const ag=fetch(e.request,{cache:'no-cache'}).then(async r=>{if(r.ok)(await caches.open(AD)).put('./',r.clone());return r});ag.catch(()=>{});
+  e.respondWith(Promise.race([ag,new Promise((_,h)=>setTimeout(h,2500))]).catch(async()=>(await (await caches.open(AD)).match('./'))||ag))});
